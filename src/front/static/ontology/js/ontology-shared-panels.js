@@ -1067,7 +1067,7 @@ async function openEntityPanelForEdit(idx, options = {}) {
     sharedPanelInheritedAttributes = getSharedInheritedProperties(cls.parent);
     const inheritedNames = new Set(sharedPanelInheritedAttributes.map(a => a.name));
     sharedPanelOwnAttributes = (cls.dataProperties || [])
-        .map(p => ({ name: p.name || p.localName || p }))
+        .map(p => (typeof p === 'string' ? { name: p } : { ...p, name: p.name || p.localName }))
         .filter(a => !inheritedNames.has(a.name));
     
     // Jump straight to a specific tab (e.g. Designer context-menu shortcuts)
@@ -1142,7 +1142,7 @@ async function openEntityPanelForView(idx, options = {}) {
     sharedPanelInheritedAttributes = getSharedInheritedProperties(cls.parent);
     const inheritedNames = new Set(sharedPanelInheritedAttributes.map(a => a.name));
     sharedPanelOwnAttributes = (cls.dataProperties || [])
-        .map(p => ({ name: p.name || p.localName || p }))
+        .map(p => (typeof p === 'string' ? { name: p } : { ...p, name: p.name || p.localName }))
         .filter(a => !inheritedNames.has(a.name));
     
     // Jump straight to a specific tab (e.g. Designer context-menu shortcuts)
@@ -1521,7 +1521,7 @@ function commitOpenEntityAttributesToConfig(persist) {
     if (!cls) return;
     cls.dataProperties = sharedPanelOwnAttributes
         .filter(a => a.name && a.name.trim())
-        .map(a => ({ name: a.name.trim(), localName: a.name.trim() }));
+        .map(a => ({ ...a, name: a.name.trim(), localName: a.name.trim() }));
     if (persist && typeof window.saveConfigToSession === 'function') {
         window.saveConfigToSession();
     }
@@ -3956,7 +3956,7 @@ async function saveSharedEntity(options = {}) {
         && (OntologyState.config.classes || []).some((c, i) => c.name === name && i !== sharedPanelEditIndex);
     if (duplicateEntity) { showNotification(`An entity with ID "${name}" already exists`, 'warning'); return; }
     
-    const validAttributes = sharedPanelOwnAttributes.filter(a => a.name?.trim()).map(a => ({ name: a.name.trim(), localName: a.name.trim() }));
+    const validAttributes = sharedPanelOwnAttributes.filter(a => a.name?.trim()).map(a => ({ ...a, name: a.name.trim(), localName: a.name.trim() }));
     
     console.log('[SharedPanel] Saving - sharedPanelDashboardParams:', JSON.stringify(sharedPanelDashboardParams));
     

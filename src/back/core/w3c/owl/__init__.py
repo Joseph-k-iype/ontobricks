@@ -1,5 +1,7 @@
 """OWL utilities for ontology generation and parsing."""
 
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
+from back.core.w3c.owl.XsdTypes import XsdTypes
 from back.core.w3c.owl.OntologyGenerator import OntologyGenerator
 from back.core.w3c.owl.OntologyParser import OntologyParser
 from back.core.w3c.owl.OntologyRdfExtras import OntologyRdfExtras
@@ -10,6 +12,8 @@ __all__ = [
     "OntologyGenerator",
     "OntologyParser",
     "OntologyRdfExtras",
+    "EnumerationRange",
+    "XsdTypes",
     "OntologyConflictDetector",
     "ConflictReport",
     "ConflictItem",

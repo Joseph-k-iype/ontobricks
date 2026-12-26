@@ -3229,6 +3229,11 @@ All imports merge the fetched content, parse it, and store the result in the cur
 
 ### OWL Import
 
+An attribute whose range is a list of values (`owl:oneOf` on an `rdfs:Datatype`)
+is imported as an **enumeration**. The values are kept on export, and data
+quality suggestions include an `sh:in` rule for them. Ontology Studio has no
+editor for the list yet.
+
 Import an ontology written in the **Web Ontology Language (OWL)**.
 
 #### From a Local File

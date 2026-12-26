@@ -47,6 +47,16 @@ BOUND_COMPARATORS = {
 }
 
 #: Constraint kinds :meth:`SHACLService.evaluate_shape_in_memory` can check.
+#: XSD ranges that become ``sh:datatype`` suggestions, and their aliases.
+XSD_TYPES = frozenset(
+    f"xsd:{name}"
+    for name in (
+        "string integer int long short decimal float double boolean "
+        "date dateTime duration anyURI"
+    ).split()
+)
+XSD_REMAP = {f"xsd:{name}": "xsd:integer" for name in ("int", "long", "short")}
+
 #: A shape outside this set is reported as not evaluated rather than passing —
 #: an engine that cannot run a rule must not vouch for the data.
 IN_MEMORY_TYPES = frozenset(
@@ -873,17 +883,6 @@ class SHACLService:
             cls_uri = constraint.get("classUri") or (_cls_uri(cls_name) if cls_name else "")
             return cls_name, cls_uri, prop_name, prop_uri
 
-        _XSD_TYPES = {
-            "xsd:string", "xsd:integer", "xsd:int", "xsd:long", "xsd:short",
-            "xsd:decimal", "xsd:float", "xsd:double", "xsd:boolean",
-            "xsd:date", "xsd:dateTime", "xsd:duration", "xsd:anyURI",
-        }
-        _XSD_REMAP = {
-            "xsd:int": "xsd:integer",
-            "xsd:long": "xsd:integer",
-            "xsd:short": "xsd:integer",
-        }
-
         suggestions: List[Dict] = []
         seen_ids: set = set()
 
@@ -958,6 +957,12 @@ class SHACLService:
                 prop_name = dp.get("name") or dp.get("localName", "")
                 prop_uri = dp.get("uri") or _prop_uri_fallback(prop_name)
                 _add_min_count(cls_name, cls_uri, prop_name, prop_uri)
+                allowed = ValueConstraints.suggestion(
+                    cls_name, cls_uri, prop_name, prop_uri, dp
+                )
+                if allowed:
+                    sid = _stable_id("allowed", cls_name, prop_name)
+                    _add(SHACLService.create_shape(shape_id=sid, **allowed))
 
         # ── 2. Datatype: DatatypeProperty with XSD range ──
         for prop in properties:
@@ -965,8 +970,8 @@ class SHACLService:
             if ptype == "ObjectProperty" or ptype == "owl:ObjectProperty":
                 continue
             range_val = (prop.get("range") or "").strip()
-            range_val = _XSD_REMAP.get(range_val, range_val)
-            if range_val not in _XSD_TYPES:
+            range_val = XSD_REMAP.get(range_val, range_val)
+            if range_val not in XSD_TYPES:
                 continue
             prop_name = prop.get("name", "")
             prop_uri = prop.get("uri") or _prop_uri_fallback(prop_name)

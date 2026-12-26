@@ -328,6 +328,7 @@ async function parseAndLoadOwl(content, filename) {
                     if (!name || seen.has(name)) continue;
                     seen.add(name);
                     merged.push({
+                        ...attr,
                         name,
                         localName: attr.localName || name,
                         label: attr.label || name,
@@ -726,6 +727,7 @@ async function parseAndLoadRdfs(content, filename) {
                     if (!name || seen.has(name)) continue;
                     seen.add(name);
                     merged.push({
+                        ...attr,
                         name,
                         localName: attr.localName || name,
                         label: attr.label || name,

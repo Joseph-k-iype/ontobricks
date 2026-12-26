@@ -12,6 +12,7 @@ from back.core.logging import get_logger
 from back.objects.ontology.ClassModel import ClassModel
 from back.objects.ontology.Owl import Owl
 from back.objects.ontology.ReferenceClass import ReferenceClass
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
 
 if TYPE_CHECKING:
     from back.objects.session.DomainSession import DomainSession
@@ -127,6 +128,7 @@ class Editor:
         old_props = list(s.get_properties())
         ontology_config = raw_body.get("config", raw_body)
         ontology_config = ClassModel.ensure_uris(ontology_config)
+        EnumerationRange.validate(ontology_config.get("classes", []))
 
         def _on_replace(prop: Dict[str, Any], field: str, old: Any, new: Any) -> None:
             logger.debug(
@@ -586,6 +588,7 @@ class Editor:
 
     def add_class(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Build a class from *data*, append if unique URI and name, clear cache and save."""
+        EnumerationRange.validate([data])
         s = self._domain
         classes = list(s.get_classes())
         new_class = ClassModel.build_class_from_data(data)
@@ -606,6 +609,7 @@ class Editor:
 
     def update_class(self, data: Dict[str, Any]) -> Dict[str, Any]:
         """Find class by *uri* in data, merge updates, clear cache and save."""
+        EnumerationRange.validate([data])
         s = self._domain
         classes = list(s.get_classes())
         class_uri = data.get("uri")

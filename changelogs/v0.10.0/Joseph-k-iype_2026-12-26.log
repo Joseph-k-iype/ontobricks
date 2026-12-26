@@ -34,3 +34,44 @@ Modified files:
 - tests/units/front/test_dataquality_allowed_values.py
 
 Tests: uv run --frozen pytest -q -m "not scenario" --ignore=tests/units/api/test_routes.py → 14277 passed, 337 skipped
+
+## feat(ontology): add enumeration attributes to the model, OWL and SHACL
+
+Context: #261. An attribute such as `status` should accept only a fixed list of
+values. Stacked on the `sh:in` fix. The Studio editor is a follow-up.
+
+Changes:
+1. src/back/core/w3c/owl/EnumerationRange.py (new)
+   `enumValues` / `baseDatatype` on a data property: validation, OWL output (an
+   anonymous rdfs:Datatype with owl:oneOf) and import. Labels, notations and
+   definitions travel in an `ontobricks:enumValues` annotation.
+2. src/back/core/w3c/owl/XsdTypes.py (new)
+   Type-name mapping moved out of OntologyGenerator (size budget).
+3. OntologyGenerator, OntologyParser, ClassModel
+   Write, read, inherit and sync the new keys. The enumeration is no longer a
+   candidate for a `oneOf` class axiom.
+4. Editor.py
+   Rejects empty or duplicate values, and different lists for one attribute name
+   shared by several classes (they are one OWL property).
+5. SHACLService.py / ValueConstraints.py
+   Suggests an `sh:in` rule for each enumeration.
+6. ontology-shared-panels.js, ontology-information.js
+   Saving or importing keeps attribute fields instead of rebuilding them.
+
+Modified files:
+- src/back/core/w3c/owl/EnumerationRange.py
+- src/back/core/w3c/owl/XsdTypes.py
+- src/back/core/w3c/owl/__init__.py
+- src/back/core/w3c/owl/OntologyGenerator.py
+- src/back/core/w3c/owl/OntologyParser.py
+- src/back/core/w3c/shacl/SHACLService.py
+- src/back/core/w3c/shacl/ValueConstraints.py
+- src/back/objects/ontology/ClassModel.py
+- src/back/objects/ontology/Editor.py
+- src/front/static/ontology/js/ontology-information.js
+- src/front/static/ontology/js/ontology-shared-panels.js
+- tests/units/ontology/test_enumeration_attributes.py
+- tests/units/front/test_studio_attribute_save.py
+- docs/user-guide.md
+
+Tests: uv run --frozen pytest -q -m "not scenario" --ignore=tests/units/api/test_routes.py → 14297 passed, 337 skipped

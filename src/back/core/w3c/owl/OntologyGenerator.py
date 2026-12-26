@@ -11,6 +11,8 @@ from back.core.logging import get_logger
 from back.core.w3c.owl.OntologyRdfExtras import OntologyRdfExtras
 from back.core.w3c.owl.iri import serialize_graph
 from shared.config.constants import ONTOBRICKS_NS
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
+from back.core.w3c.owl.XsdTypes import XsdTypes
 
 logger = get_logger(__name__)
 
@@ -113,6 +115,10 @@ class OntologyGenerator:
         # Add properties (object properties and explicit datatype properties)
         for prop in self.properties:
             self._add_property(prop)
+
+        EnumerationRange.apply(
+            self.graph, self.classes, self._effective_uri, self._sanitize_name
+        )
 
         # Add property constraints
         for constraint in self.constraints:
@@ -754,36 +760,8 @@ class OntologyGenerator:
         prop_type = (
             data_prop.get("type", "string") if isinstance(data_prop, dict) else "string"
         )
-        range_uri = self._get_xsd_type(prop_type)
+        range_uri = XsdTypes.uri(prop_type)
         self.graph.add((prop_uri, RDFS.range, range_uri))
-
-    def _get_xsd_type(self, type_name: str) -> URIRef:
-        """Convert a type name to XSD URI.
-
-        Args:
-            type_name: Type name (string, integer, date, etc.)
-
-        Returns:
-            XSD URI for the type
-        """
-        type_mapping = {
-            "string": XSD.string,
-            "text": XSD.string,
-            "integer": XSD.integer,
-            "int": XSD.integer,
-            "number": XSD.decimal,
-            "decimal": XSD.decimal,
-            "float": XSD.float,
-            "double": XSD.double,
-            "boolean": XSD.boolean,
-            "bool": XSD.boolean,
-            "date": XSD.date,
-            "datetime": XSD.dateTime,
-            "time": XSD.time,
-            "uri": XSD.anyURI,
-            "url": XSD.anyURI,
-        }
-        return type_mapping.get(type_name.lower(), XSD.string)
 
     def _add_property(self, prop: Dict):
         """Add a property to the ontology.
@@ -866,7 +844,7 @@ class OntologyGenerator:
             if range_ref.startswith("xsd:"):
                 # Handle XSD datatypes
                 datatype = range_ref.replace("xsd:", "")
-                range_uri = self._get_xsd_type(datatype)
+                range_uri = XsdTypes.uri(datatype)
             else:
                 range_uri = self._resolve_uri(range_ref)
             self.graph.add((prop_uri, RDFS.range, range_uri))

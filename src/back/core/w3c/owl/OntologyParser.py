@@ -9,6 +9,7 @@ from back.core.logging import get_logger
 from back.core.errors import ValidationError
 from back.core.w3c.owl.OntologyRdfExtras import OntologyRdfExtras
 from shared.config.constants import DEFAULT_BASE_URI, ONTOBRICKS_NS
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
 
 logger = get_logger(__name__)
 
@@ -403,6 +404,7 @@ class OntologyParser:
                 "localName": prop_local_name,
                 "label": prop_label or prop_local_name,
                 "uri": prop_uri,
+                **EnumerationRange.read(self.graph, prop),
             }
 
             for domain in self.graph.objects(prop, RDFS.domain):
@@ -509,8 +511,6 @@ class OntologyParser:
             result = list(grandparent_props)
             for prop in parent.get("dataProperties", []):
                 inherited_from = prop.get("inheritedFrom", parent_name)
-                if prop.get("inherited"):
-                    inherited_from = prop["inheritedFrom"]
                 result.append(
                     {
                         "name": prop.get("name", ""),
@@ -519,6 +519,7 @@ class OntologyParser:
                         "uri": prop.get("uri", ""),
                         "inherited": True,
                         "inheritedFrom": inherited_from,
+                        **EnumerationRange.fields(prop),
                     }
                 )
             return result
@@ -585,7 +586,7 @@ class OntologyParser:
                 range_val = None
                 range_uri = ""
                 for rng in self.graph.objects(prop, RDFS.range):
-                    range_uri = str(rng)
+                    range_uri = str(EnumerationRange.plain_range(self.graph, rng))
                     range_val = self._extract_local_name(range_uri)
                     break
 
@@ -1070,7 +1071,7 @@ class OntologyParser:
         # Extract oneOf (enumeration)
         for subj in self.graph.subjects(OWL.oneOf, None):
             subj_uri = str(subj)
-            if subj_uri.startswith("_:"):
+            if (subj, RDF.type, RDFS.Datatype) in self.graph:
                 continue
 
             for list_node in self.graph.objects(subj, OWL.oneOf):

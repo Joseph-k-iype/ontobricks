@@ -6,6 +6,7 @@ Fowler Extract Class. ``Ontology`` keeps one-line delegators.
 from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Set, Tuple
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
 
 class ClassModel:
     """URI hygiene, class/property builders, completeness checks."""
@@ -218,6 +219,7 @@ class ClassModel:
                     "localName": prop.get("localName", pname),
                     "label": prop.get("label", pname),
                     "uri": prop.get("uri", ""),
+                    **EnumerationRange.fields(prop),
                 }
             )
 

@@ -9,6 +9,7 @@ from rdflib import Graph
 from rdflib.term import Node
 
 from back.core.graphdb.constants import RDF_TYPE
+from back.core.w3c.owl.EnumerationRange import EnumerationRange
 from back.core.w3c.shacl.constants import SH
 
 
@@ -24,6 +25,25 @@ class ValueConstraints:
         if not isinstance(values, list):
             values = [values]
         return [str(v) for v in values]
+
+    @staticmethod
+    def suggestion(
+        cls_name: str, cls_uri: str, prop_name: str, prop_uri: str, attribute: Dict
+    ) -> Optional[Dict]:
+        """``create_shape`` arguments for an enumeration attribute, else ``None``."""
+        values = EnumerationRange.values(attribute)
+        if not values or not cls_name or not prop_name:
+            return None
+        return {
+            "category": "conformance",
+            "target_class": cls_name,
+            "target_class_uri": cls_uri,
+            "property_path": prop_name,
+            "property_uri": prop_uri,
+            "shacl_type": "sh:in",
+            "parameters": {"sh:in": values},
+            "message": f"{cls_name}.{prop_name} must be one of: {', '.join(values)}",
+        }
 
     @staticmethod
     def split(
