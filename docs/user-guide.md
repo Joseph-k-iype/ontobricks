@@ -631,7 +631,7 @@ Click **Data Quality** in the sidebar to define data quality rules using W3C SHA
 | **Cardinality** | Correct number of values | `sh:maxCount 3` — at most 3 phone numbers |
 | **Uniqueness** | Values are unique | `sh:hasValue` — specific value required |
 | **Consistency** | Type-correct references | `sh:class` — target must be of correct type |
-| **Conformance** | Format compliance | `sh:pattern` — email must match regex; `sh:minInclusive` / `sh:maxInclusive` — monthly fee between 1 and 10; `sh:minLength` / `sh:maxLength` — code is 3 to 8 characters |
+| **Conformance** | Format compliance | `sh:in` — status is one of `open`, `closed`; `sh:pattern` — email must match regex; `sh:minInclusive` / `sh:maxInclusive` — monthly fee between 1 and 10; `sh:minLength` / `sh:maxLength` — code is 3 to 8 characters |
 | **Structural** | Graph structure rules | `sh:closed` — no unexpected properties |
 
 3. Select the **Target Class** and **Property** to constrain
@@ -3077,6 +3077,7 @@ Define fine-grained rules using the W3C SHACL standard (Ontology > Data Quality 
 | **sh:datatype** | Value type (integer, date, boolean, string) |
 | **sh:pattern** | Regex pattern matching |
 | **sh:hasValue** | Required specific values |
+| **sh:in** | Value is one of a fixed list (compared as text, case-sensitive) |
 | **sh:class** | Object must be of a specific type |
 | **sh:sparql** | Custom SPARQL-based rules (e.g., no orphans, unique IDs) |
 

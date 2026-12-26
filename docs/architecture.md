@@ -1872,7 +1872,7 @@ Shapes are organized into six data quality categories:
 ### Execution Modes
 
 - **PySHACL validation** (`validate_graph`): Validates an RDF graph against shapes in-memory using the `pyshacl` library — returns conformance status, violation list, and report text
-- **SQL compilation** (`shape_to_sql`): Compiles individual shapes into Spark SQL queries against the flat `(subject, predicate, object)` triple table — supports `sh:minCount`, `sh:maxCount`, `sh:pattern`, `sh:hasValue`, `sh:class`
+- **SQL compilation** (`shape_to_sql`): Compiles individual shapes into Spark SQL queries against the flat `(subject, predicate, object)` triple table — supports `sh:minCount`, `sh:maxCount`, `sh:pattern`, `sh:hasValue`, `sh:class`, `sh:in`
 - **In-memory evaluation** (`evaluate_shape_in_memory`): Lightweight evaluation for simple shapes without SQL execution
 - **Legacy migration** (`migrate_legacy_constraints`): Converts existing OntoBricks constraint definitions to SHACL shape dictionaries
 

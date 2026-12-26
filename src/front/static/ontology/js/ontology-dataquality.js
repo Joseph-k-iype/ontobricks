@@ -89,6 +89,7 @@ window.DataQualityModule = {
                 <select class="form-select" id="dqParamConformanceType" onchange="DataQualityModule.onConformanceTypeChange()">
                     <option value="sh:pattern">Regex pattern (sh:pattern)</option>
                     <option value="sh:hasValue">Fixed value (sh:hasValue)</option>
+                    <option value="sh:in">Allowed values (sh:in)</option>
                     <option value="sh:minInclusive">Numeric range</option>
                     <option value="sh:minLength">String length</option>
                 </select>
@@ -103,6 +104,12 @@ window.DataQualityModule = {
                 <div class="mb-3">
                     <label class="form-label">Value</label>
                     <input type="text" class="form-control" id="dqParamHasValue" placeholder="Expected value">
+                </div>
+            </div>
+            <div id="dqConformanceInGroup" style="display:none">
+                <div class="mb-3">
+                    <label class="form-label">Allowed values (one per line)</label>
+                    <textarea class="form-control" id="dqParamIn" rows="4" placeholder="open"></textarea>
                 </div>
             </div>
             <div id="dqConformanceRangeGroup" style="display:none">
@@ -608,6 +615,7 @@ window.DataQualityModule = {
         const type = document.getElementById('dqParamConformanceType').value;
         document.getElementById('dqConformancePatternGroup').style.display = type === 'sh:pattern' ? '' : 'none';
         document.getElementById('dqConformanceValueGroup').style.display = type === 'sh:hasValue' ? '' : 'none';
+        document.getElementById('dqConformanceInGroup').style.display = type === 'sh:in' ? '' : 'none';
         document.getElementById('dqConformanceRangeGroup').style.display = type === 'sh:minInclusive' ? '' : 'none';
         document.getElementById('dqConformanceLengthGroup').style.display = type === 'sh:minLength' ? '' : 'none';
         this._autoFillMessage();
@@ -618,6 +626,7 @@ window.DataQualityModule = {
             'dqParamMinCount', 'dqParamMaxCount',
             'dqParamUniquenessType', 'dqParamConsistencyType', 'dqParamTargetType', 'dqParamDatatype',
             'dqParamConformanceType', 'dqParamPattern', 'dqParamHasValue',
+            'dqParamIn',
             'dqParamRangeMin', 'dqParamRangeMax', 'dqParamLenMin', 'dqParamLenMax',
             'dqParamStructuralType',
         ];
@@ -706,6 +715,8 @@ window.DataQualityModule = {
                 } else if (k === 'sh:datatype') {
                     const xsd = v.includes(':') ? v : `xsd:${v}`;
                     lines.push(`        sh:datatype ${xsd} ;`);
+                } else if (k === 'sh:in') {
+                    lines.push(`        sh:in ( ${v.map(x => `"${this._escTurtle(x)}"`).join(' ')} ) ;`);
                 } else if (typeof v === 'number') {
                     lines.push(`        ${k} ${v} ;`);
                 } else {
@@ -718,6 +729,13 @@ window.DataQualityModule = {
         }
 
         el.textContent = lines.join('\n');
+    },
+
+    _allowedValues() {
+        return (document.getElementById('dqParamIn')?.value || '')
+            .split('\n')
+            .map(v => v.trim())
+            .filter(Boolean);
     },
 
     _escTurtle(s) {
@@ -770,6 +788,9 @@ window.DataQualityModule = {
             } else if (cType === 'sh:hasValue') {
                 const val = document.getElementById('dqParamHasValue')?.value || '';
                 if (cls && prop) msg = `${cls}.${prop} must equal "${val || '...'}"`;
+            } else if (cType === 'sh:in') {
+                const vals = this._allowedValues().join(', ');
+                if (cls && prop) msg = `${cls}.${prop} must be one of: ${vals || '...'}`;
             } else if (cType === 'sh:minInclusive') {
                 const min = document.getElementById('dqParamRangeMin')?.value || '';
                 const max = document.getElementById('dqParamRangeMax')?.value || '';
@@ -890,7 +911,13 @@ window.DataQualityModule = {
                 if (tgt) tgt.value = params['sh:class'];
             }
         } else if (cat === 'conformance') {
-            if (params['sh:pattern']) {
+            if (params['sh:in']) {
+                const el = document.getElementById('dqParamConformanceType');
+                if (el) el.value = 'sh:in';
+                this.onConformanceTypeChange();
+                const v = document.getElementById('dqParamIn');
+                if (v) v.value = params['sh:in'].join('\n');
+            } else if (params['sh:pattern']) {
                 const el = document.getElementById('dqParamConformanceType');
                 if (el) el.value = 'sh:pattern';
                 this.onConformanceTypeChange();
@@ -1019,6 +1046,9 @@ window.DataQualityModule = {
             } else if (cType === 'sh:hasValue') {
                 shacl_type = 'sh:hasValue';
                 parameters['sh:hasValue'] = document.getElementById('dqParamHasValue')?.value || '';
+            } else if (cType === 'sh:in') {
+                shacl_type = 'sh:in';
+                parameters['sh:in'] = this._allowedValues();
             } else if (cType === 'sh:minInclusive') {
                 shacl_type = 'sh:minInclusive';
                 const min = document.getElementById('dqParamRangeMin')?.value;

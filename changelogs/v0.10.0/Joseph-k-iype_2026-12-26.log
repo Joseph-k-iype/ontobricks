@@ -1,0 +1,36 @@
+## fix(shacl): import and evaluate sh:in constraints
+
+Context: `sh:in` (a fixed list of allowed values) did not work end to end.
+Import dropped the values and labelled a lone rule `sh:minCount`, export built
+the RDF list without attaching it to the property shape, and neither the SQL
+nor the in-memory engine could evaluate it. Related to #261.
+
+Changes:
+1. src/back/core/w3c/shacl/ValueConstraints.py (new)
+   Parsing, SQL and in-memory evaluation of `sh:in`. The existing `sh:hasValue`
+   checks moved here unchanged, to stay inside the size budget.
+2. src/back/core/w3c/shacl/SHACLParser.py
+   Reads the list. `sh:in` gets its own shape when the property has other
+   constraints, because each engine runs one check per shape.
+3. src/back/core/w3c/shacl/SHACLGenerator.py
+   Links the list to the property shape with `sh:in`.
+4. src/back/core/w3c/shacl/SHACLService.py
+   Delegates to ValueConstraints. An empty list stays "not evaluated".
+5. src/front/static/ontology/js/ontology-dataquality.js
+   "Allowed values (sh:in)" rule type, one value per line.
+
+Behaviour: values are compared as strings and case-sensitively; a missing value
+passes. IRI or typed list members are imported and exported as strings.
+
+Modified files:
+- src/back/core/w3c/shacl/SHACLGenerator.py
+- src/back/core/w3c/shacl/SHACLParser.py
+- src/back/core/w3c/shacl/SHACLService.py
+- src/back/core/w3c/shacl/ValueConstraints.py
+- src/front/static/ontology/js/ontology-dataquality.js
+- tests/back/core/w3c/shacl/test_shacl_in.py
+- src/back/core/w3c/shacl/__init__.py (re-export)
+- docs/user-guide.md, docs/architecture.md
+- tests/units/front/test_dataquality_allowed_values.py
+
+Tests: uv run --frozen pytest -q -m "not scenario" --ignore=tests/units/api/test_routes.py → 14277 passed, 337 skipped

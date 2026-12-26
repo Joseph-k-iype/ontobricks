@@ -24,6 +24,7 @@ from back.core.w3c.shacl.constants import (
 from back.core.w3c.shacl import ShapeConditions
 from back.core.w3c.shacl.SHACLGenerator import SHACLGenerator
 from back.core.w3c.shacl.SHACLParser import SHACLParser
+from back.core.w3c.shacl.ValueConstraints import ValueConstraints
 
 logger = get_logger(__name__)
 
@@ -49,7 +50,7 @@ BOUND_COMPARATORS = {
 #: A shape outside this set is reported as not evaluated rather than passing —
 #: an engine that cannot run a rule must not vouch for the data.
 IN_MEMORY_TYPES = frozenset(
-    {"sh:minCount", "sh:maxCount", "sh:pattern", "sh:hasValue", "sh:class"}
+    {"sh:minCount", "sh:maxCount", "sh:pattern", "sh:hasValue", "sh:class", "sh:in"}
     | set(RANGE_OPS)
     | set(LENGTH_OPS)
 )
@@ -1539,17 +1540,9 @@ class SHACLService:
                 esc,
             )
 
-        if shacl_type == "sh:hasValue":
-            val = str(params.get("sh:hasValue", ""))
-            if not val or not cls_uri or not prop_uri:
-                return None
-            return (
-                f"SELECT t1.subject AS s\n"
-                f"FROM {table} t1\n"
-                f"LEFT JOIN {table} t2 ON t1.subject = t2.subject "
-                f"AND t2.predicate = '{esc(prop_uri)}' AND t2.object = '{esc(val)}'\n"
-                f"WHERE t1.predicate = '{RDF_TYPE}' AND t1.object = '{esc(cls_uri)}'\n"
-                f"  AND t2.subject IS NULL"
+        if shacl_type in ValueConstraints.TYPES:
+            return ValueConstraints.sql(
+                shacl_type, params, cls_uri, prop_uri, table, esc
             )
 
         if shacl_type == "sh:class":
@@ -1587,6 +1580,8 @@ class SHACLService:
         from a clean result — callers must ask first and report the check as
         not run.
         """
+        if (shape.get("parameters") or {}).get("sh:in") == []:
+            return False
         if shape.get("shacl_type", "") in IN_MEMORY_TYPES:
             return True
         params = shape.get("parameters", {}) or {}
@@ -1701,13 +1696,15 @@ class SHACLService:
                 subj_by_pred,
             )
 
-        if shacl_type == "sh:hasValue":
-            expected = str(params.get("sh:hasValue", ""))
-            if not expected or not cls_uri or not prop_uri:
+        if shacl_type in ValueConstraints.TYPES:
+            if not cls_uri or not prop_uri:
                 return []
-            instances = _class_instances(cls_uri)
-            prop_vals = subj_by_pred.get(prop_uri, {})
-            return [{"s": s} for s in instances if expected not in prop_vals.get(s, [])]
+            return ValueConstraints.violations(
+                shacl_type,
+                params,
+                _class_instances(cls_uri),
+                subj_by_pred.get(prop_uri, {}),
+            )
 
         if shacl_type == "sh:class":
             target_type = str(params.get("sh:class", ""))

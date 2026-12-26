@@ -14,6 +14,7 @@ from rdflib.namespace import RDF
 
 from back.core.logging import get_logger
 from back.core.w3c.shacl.constants import PARAM_CATEGORY_HINTS, SEVERITY_REVERSE, SH
+from back.core.w3c.shacl.ValueConstraints import ValueConstraints
 
 logger = get_logger(__name__)
 
@@ -90,11 +91,9 @@ class SHACLParser:
                     )
 
             for ps in g.objects(node_shape, SH.property):
-                shape = self._parse_property_shape(
-                    g, ps, target_class, target_class_uri
+                shapes.extend(
+                    self._parse_property_shape(g, ps, target_class, target_class_uri)
                 )
-                if shape:
-                    shapes.append(shape)
 
             for sparql_node in g.objects(node_shape, SH.sparql):
                 shape = self._parse_sparql_constraint(
@@ -144,7 +143,8 @@ class SHACLParser:
         ps,
         target_class: str,
         target_class_uri: str,
-    ) -> Optional[Dict]:
+    ) -> List[Dict]:
+        """Parse one ``sh:property`` node into its shape dicts."""
         prop_uri = ""
         prop_path = ""
         for path in g.objects(ps, SH.path):
@@ -153,7 +153,7 @@ class SHACLParser:
             break
 
         if not prop_uri:
-            return None
+            return []
 
         params: Dict = {}
         shacl_type = ""
@@ -188,10 +188,6 @@ class SHACLParser:
                 if hint and not category:
                     category = hint
 
-        category = self._refine_category(category, params)
-        if not shacl_type:
-            shacl_type = "sh:minCount"
-
         severity = "sh:Violation"
         for sev in g.objects(ps, SH.severity):
             severity = SEVERITY_REVERSE.get(str(sev), "sh:Violation")
@@ -202,24 +198,33 @@ class SHACLParser:
             message = str(msg)
             break
 
-        label = message or f"{shacl_type} on {target_class}.{prop_path}"
-
-        return self._with_stable_id(
-            f"shape_{category}_{target_class}_{prop_path}",
-            {
-                "category": category or "conformance",
-                "label": label,
-                "target_class": target_class,
-                "target_class_uri": target_class_uri,
-                "property_path": prop_path,
-                "property_uri": prop_uri,
-                "shacl_type": shacl_type,
-                "parameters": params,
-                "severity": severity,
-                "message": message,
-                "enabled": True,
-            },
+        constraints = ValueConstraints.split(
+            g,
+            ps,
+            shacl_type or "sh:minCount",
+            self._refine_category(category, params),
+            params,
         )
+
+        return [
+            self._with_stable_id(
+                f"shape_{kind_category}_{target_class}_{prop_path}",
+                {
+                    "category": kind_category,
+                    "label": message or f"{kind} on {target_class}.{prop_path}",
+                    "target_class": target_class,
+                    "target_class_uri": target_class_uri,
+                    "property_path": prop_path,
+                    "property_uri": prop_uri,
+                    "shacl_type": kind,
+                    "parameters": kind_params,
+                    "severity": severity,
+                    "message": message,
+                    "enabled": True,
+                },
+            )
+            for kind, kind_category, kind_params in constraints
+        ]
 
     def _parse_sparql_constraint(
         self,

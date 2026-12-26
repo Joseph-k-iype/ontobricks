@@ -173,11 +173,13 @@ class SHACLGenerator:
             "sh:datatype": (SH.datatype, lambda v: DATATYPE_MAP.get(str(v), URIRef(v))),
         }
         if param == "sh:in":
-            lst_node = BNode()
-            g.add((lst_node, RDF.type, RDF.List))
-            self._build_rdf_list(
-                g, lst_node, value if isinstance(value, list) else [value]
-            )
+            items = value if isinstance(value, list) else [value]
+            if not items:
+                g.add((ps, SH["in"], RDF.nil))
+                return
+            head = BNode()
+            g.add((ps, SH["in"], head))
+            self._build_rdf_list(g, head, items)
             return
 
         entry = mapping.get(param)
